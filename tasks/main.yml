@@ -1,27 +1,26 @@
----
-
 - name: Add key for Postgres repo
-  apt_key: url=https://www.postgresql.org/media/keys/ACCC4CF8.asc state=present
-  sudo: yes
+  ansible.builtin.apt_key:
+    url: "{{ postgres_gpg }}"
+    state: present
 
-- name: Add Postgres repo to sources list
-  apt_repository: repo='deb http://apt.postgresql.org/pub/repos/apt/ {{ distro }}-pgdg main' state=present
-  sudo: yes
+- name: Template a file to /etc/apt/sources.list.d/pgdg.list for Ubuntu Jammy
+  copy:
+    content: |
+      ## postgresql repository
+      deb http://apt.postgresql.org/pub/repos/apt jammy-pgdg main
+    dest: /etc/apt/sources.list.d/pgdg.list
+    owner: root
+    group: root
+    mode: 0644
+    force: yes
 
-- name: install postgresql packages
-  sudo: yes
-  apt: pkg={{ item }} state=installed update_cache=yes
-  tags: [packages]
-  with_items:
-    - "postgresql-client-{{ postgres_version }}"
+- name: Run the equivalent of "apt-get update" as a separate step
+  ansible.builtin.apt:
+    update_cache: yes
 
-- name: install postgresql packages
-  sudo: yes
-  apt: pkg={{ item }} state=installed update_cache=yes
-  tags: [packages]
-  with_items:
-    - "postgresql-{{ postgres_version }}"
-    - libpq-dev
-    - "postgresql-contrib-{{ postgres_version }}"
-    - libxslt-dev
-    - libxml2-dev
+- name: Install packages
+  apt:
+    state: present
+    update_cache: yes
+    install_recommends: no
+    name: "{{ packages_postgresql_list }}"
