@@ -1,26 +1,29 @@
-- name: Add key for Postgres repo
-  ansible.builtin.apt_key:
-    url: "{{ postgres_gpg }}"
+- name: Install postgres apt repo
+  ansible.builtin.deb822_repository:
+    name: postgres
+    types: deb
+    uris: https://apt.postgresql.org/pub/repos/apt
+    suites: '{{ ansible_distribution_release }}-pgdg'
+    components: main
+    architectures: amd64
+    signed_by: https://www.postgresql.org/media/keys/ACCC4CF8.asc
     state: present
 
-- name: Template a file to /etc/apt/sources.list.d/pgdg.list for Ubuntu Jammy
-  copy:
-    content: |
-      ## postgresql repository
-      deb http://apt.postgresql.org/pub/repos/apt jammy-pgdg main
-    dest: /etc/apt/sources.list.d/pgdg.list
-    owner: root
-    group: root
-    mode: 0644
-    force: yes
-
-- name: Run the equivalent of "apt-get update" as a separate step
+- name: Update apt
   ansible.builtin.apt:
-    update_cache: yes
+    update_cache: true
 
-- name: Install packages
-  apt:
+- name: Install postgres
+  ansible.builtin.apt:
+    package:
+      - postgresql-{{ postgres_version }}
+      - python3-psycopg
+      - acl
+      - libpq-dev
     state: present
-    update_cache: yes
-    install_recommends: no
-    name: "{{ packages_postgresql_list }}"
+
+- name: Start and enable postgres
+  ansible.builtin.service:
+    name: postgresql
+    state: started
+    enabled: true
