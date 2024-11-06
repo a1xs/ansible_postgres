@@ -10,3 +10,5 @@ packages_postgresql_list:
   - "postgresql-contrib-{{ postgres_version }}"
   - libxslt-dev
   - libxml2-dev
+  - python3-psycopg2
+  - acl
